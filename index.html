@@ -693,7 +693,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 <script>
 __mark('main');
-const APP_VERSION='18 نوفمبر - أ';
+const APP_VERSION='1 ديسمبر - أ';
 /* ========= إعدادات Firebase: الصق هنا بيانات مشروعك ========= */
 const firebaseConfig = {
   apiKey: "AIzaSyCLoyM5ukWvTmzaAthrR0d1QrV4PYeQk18",
@@ -1185,7 +1185,7 @@ rep:{
     const added=sum(tx.filter(x=>x.kind==='add'),x=>x.amount),paid=sum(tx.filter(x=>x.kind==='pay'),x=>x.amount);
     $('#repBal').innerHTML=money(added-paid);
     $('#repSums').innerHTML=`<span>إجمالي المضاف <b>${fmt(added)}</b></span><span>إجمالي المسدد <b>${fmt(paid)}</b></span>`;
-    $('#repLog').innerHTML=rows.length?rows.reverse().map(x=>`<div class="item"><div class="item-main"><div class="item-title"><span class="tag ${x.kind==='add'?'brass':'in'}">${x.kind==='add'?'إضافة':'تسديد'}</span><span>${fmtShort(x.date)}</span></div><div class="item-note">${x.note?esc(x.note)+' — ':''}الرصيد بعد الحركة ${fmt(x.run)}</div></div><div class="item-amt ${x.kind==='add'?'':'pos'}">${x.kind==='add'?'+':'−'}${fmt(x.amount)}</div><button class="icon-btn sm" data-act="delRepTx" data-id="${x.id}" aria-label="حذف">${svg('x')}</button></div>`).join('')
+    $('#repLog').innerHTML=rows.length?rows.reverse().map(x=>`<div class="item"><div class="item-main"><div class="item-title"><span class="tag ${x.kind==='add'?'brass':'in'}">${x.kind==='add'?'إضافة':'تسديد'}</span><span>${fmtShort(x.date)}</span></div><div class="item-note">${x.note?esc(x.note)+' — ':''}الرصيد بعد الحركة ${fmt(x.run)}</div></div><div class="item-amt ${x.kind==='add'?'':'pos'}">${x.kind==='add'?'+':'−'}${fmt(x.amount)}</div><button class="icon-btn sm" data-act="editTx" data-id="${x.id}" aria-label="تعديل">${svg('edit')}</button><button class="icon-btn sm" data-act="delRepTx" data-id="${x.id}" aria-label="حذف">${svg('x')}</button></div>`).join('')
       :'<p class="empty">لا توجد حركات. أضف أول مبلغ للمندوب من الأعلى.</p>';
   }
 },
@@ -1356,8 +1356,8 @@ worker:{
     $('#wMonLabel').textContent=fmtMonth(UI.wMonth);
     const tx=[...t.btx,...t.tx].sort(byDateAsc).reverse();
     $('#wLog').innerHTML=tx.length?tx.map(x=>x.kind==='bonus'?
-      `<div class="item"><div class="item-main"><div class="item-title"><span class="tag in">علاوة</span><span>${fmtMonth(x.month||x.date.slice(0,7))}</span></div><div class="item-note">${esc(x.note||'علاوة لهذا الشهر فقط')}</div></div><div class="item-amt pos">+${fmt(x.amount)}</div><button class="icon-btn sm" data-act="delWTx" data-id="${x.id}" aria-label="حذف">${svg('x')}</button></div>`:
-      `<div class="item"><div class="item-main"><div class="item-title"><span class="tag out">دفعة</span><span>${fmtShort(x.date)}</span></div><div class="item-note">${esc(x.note||'بدون ملاحظة')}</div></div><div class="item-amt neg">−${fmt(x.amount)}</div><button class="icon-btn sm" data-act="delWTx" data-id="${x.id}" aria-label="حذف">${svg('x')}</button></div>`).join('')
+      `<div class="item"><div class="item-main"><div class="item-title"><span class="tag in">علاوة</span><span>${fmtMonth(x.month||x.date.slice(0,7))}</span></div><div class="item-note">${esc(x.note||'علاوة لهذا الشهر فقط')}</div></div><div class="item-amt pos">+${fmt(x.amount)}</div><button class="icon-btn sm" data-act="editTx" data-id="${x.id}" aria-label="تعديل">${svg('edit')}</button><button class="icon-btn sm" data-act="delWTx" data-id="${x.id}" aria-label="حذف">${svg('x')}</button></div>`:
+      `<div class="item"><div class="item-main"><div class="item-title"><span class="tag out">دفعة</span><span>${fmtShort(x.date)}</span></div><div class="item-note">${esc(x.note||'بدون ملاحظة')}</div></div><div class="item-amt neg">−${fmt(x.amount)}</div><button class="icon-btn sm" data-act="editTx" data-id="${x.id}" aria-label="تعديل">${svg('edit')}</button><button class="icon-btn sm" data-act="delWTx" data-id="${x.id}" aria-label="حذف">${svg('x')}</button></div>`).join('')
       :'<p class="empty">لا توجد حركات في هذا الشهر.</p>';
   }
 },
@@ -1768,6 +1768,17 @@ const ACT={
   async toggleStop(){const w=S.workers.find(x=>x.id===UI.detail.id);if(!w)return;const m=curMonth();
     if(wStopped(w)){if(await confirmBox(`إعادة تفعيل ${esc(w.name)}؟`,'سيُحسب راتبه كل شهر من جديد.','إعادة التفعيل'))await safe(()=>store.update('workers',w.id,{end:null}))&&toast('تم إعادة التفعيل');return}
     if(await confirmBox(`إيقاف ${esc(w.name)}؟`,`راتب ${fmtMonth(m)} يُحسب له، ويتوقف من الشهر القادم. تبقى حساباته السابقة كما هي، ويمكنك تسجيل دفعات له لتسوية حسابه.`,'إيقاف'))await safe(()=>store.update('workers',w.id,{end:m}))&&toast('تم إيقاف العامل')},
+  /* تعديل حركة عامل (دفعة أو علاوة) أو مندوب (إضافة أو تسديد): المبلغ والتاريخ والملاحظة */
+  async editTx(t){const col=UI.detail&&UI.detail.type==='rep'?'repTx':'workerTx',x=(S[col]||[]).find(y=>y.id===t.dataset.id);if(!x)return;
+    const bonus=x.kind==='bonus',lab=col==='repTx'?(x.kind==='add'?'إضافة':'تسديد'):(bonus?'علاوة':'دفعة');
+    const r=await modal({title:'تعديل '+lab,body:`<label class="field"><span>المبلغ</span><input type="text" name="amt" inputmode="decimal" value="${x.amount}"></label>
+      ${bonus?`<label class="field"><span>الشهر</span><input type="month" name="month" value="${x.month||(x.date||'').slice(0,7)}"></label>`:`<label class="field"><span>التاريخ</span><input type="date" name="date" value="${x.date||today()}"></label>`}
+      <label class="field"><span>ملاحظة</span><input type="text" name="note" value="${esc(x.note||'')}" placeholder="اختياري"></label>`,
+      actions:[{key:'save',label:'حفظ التعديل'},{key:'cancel',label:'إلغاء',cls:'ghost'}]});
+    if(!r)return;const a=Math.round(num(r.values.amt)*100)/100;if(!(a>0)){toast('اكتب مبلغ صحيح، ولم يُحفظ التعديل');return}
+    const o={amount:a,note:(r.values.note||'').trim()};
+    if(bonus){const m=/^\d{4}-\d{2}$/.test(r.values.month||'')?r.values.month:x.month;o.month=m;o.date=m+'-01'}else o.date=r.values.date||x.date;
+    if(await safe(()=>store.update(col,x.id,o))){toast(a!==x.amount?`تم التعديل: ${fmt(a)} بدل ${fmt(x.amount)}`:'تم حفظ التعديل');if(bonus&&o.month!==UI.wMonth){UI.wMonth=o.month;refresh()}}},
   delWTx:t=>delRow('workerTx',t.dataset.id,'حذف هذا التسجيل؟'),
   async addBonus(){const w=S.workers.find(x=>x.id===UI.detail.id);if(!w)return;const m0=UI.wMonth||curMonth();
     const r=await modal({title:`علاوة لـ ${esc(w.name)}`,body:`<p>العلاوة تنضاف لمستحقاته في الشهر اللي تختاره بس، وما تتكرر كل شهر.</p><label class="field"><span>المبلغ</span><input type="text" name="amt" inputmode="decimal" placeholder="مثل: 300"></label><label class="field"><span>الشهر</span><input type="month" name="month" value="${m0}"></label><label class="field"><span>ملاحظة</span><input type="text" name="note" placeholder="اختياري، مثل: مكافأة العيد"></label>`,

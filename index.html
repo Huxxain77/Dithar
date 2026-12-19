@@ -178,6 +178,10 @@ input.err{border-color:var(--neg);box-shadow:0 0 0 3px color-mix(in srgb,var(--n
 /* date bar */
 .date-bar{display:flex;gap:8px;align-items:center;margin-bottom:16px}
 .date-bar input{flex:1;max-width:260px}
+.day-in{flex:1;min-width:0;max-width:260px;display:flex;flex-direction:column;align-items:stretch;gap:4px;position:relative}
+.day-in input{max-width:none;width:100%}
+.day-name{font-size:.88rem;font-weight:600;color:var(--brass);text-align:center;line-height:1.2}
+.day-bar{align-items:flex-end}
 .date-bar .btn{height:40px;padding:0 14px}
 @media (max-width:480px){.day-bar{gap:5px}.day-bar .icon-btn{width:36px}.day-bar .btn{padding:0 10px}.day-bar input{padding:0 6px!important}}
 /* ما يتحدد النص بالضغط المطول، إلا داخل الخانات */
@@ -693,7 +697,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 <script>
 __mark('main');
-const APP_VERSION='1 ديسمبر - أ';
+const APP_VERSION='19 ديسمبر - أ';
 /* ========= إعدادات Firebase: الصق هنا بيانات مشروعك ========= */
 const firebaseConfig = {
   apiKey: "AIzaSyCLoyM5ukWvTmzaAthrR0d1QrV4PYeQk18",
@@ -1110,7 +1114,7 @@ const VIEWS={
 /* ===== branches list ===== */
 branches:{
   html:()=>`<div class="page-head"><div><h1>اليومية</h1><p class="sub">دخل المحل ومصروفاته يومًا بيوم</p></div></div>
-  <div class="date-bar day-bar"><button class="icon-btn" data-act="dayMonthShift" data-n="-1" aria-label="الشهر السابق">${svg('prev2')}</button><button class="icon-btn" data-act="dayShift" data-n="-1" aria-label="اليوم السابق">${svg('prev')}</button><input type="date" id="day" value="${UI.date}" aria-label="التاريخ"><button class="icon-btn" data-act="dayShift" data-n="1" aria-label="اليوم التالي">${svg('next')}</button><button class="icon-btn" data-act="dayMonthShift" data-n="1" aria-label="الشهر التالي">${svg('next2')}</button><button class="btn ghost" data-act="dayToday">اليوم</button></div>
+  <div class="date-bar day-bar"><button class="icon-btn" data-act="dayMonthShift" data-n="-1" aria-label="الشهر السابق">${svg('prev2')}</button><button class="icon-btn" data-act="dayShift" data-n="-1" aria-label="اليوم السابق">${svg('prev')}</button><div class="day-in"><span class="day-name" id="dayName" aria-live="polite"></span><input type="date" id="day" value="${UI.date}" aria-label="التاريخ"></div><button class="icon-btn" data-act="dayShift" data-n="1" aria-label="اليوم التالي">${svg('next')}</button><button class="icon-btn" data-act="dayMonthShift" data-n="1" aria-label="الشهر التالي">${svg('next2')}</button><button class="btn ghost" data-act="dayToday">اليوم</button></div>
   <div class="grid2">
     <section class="panel"><h2>إضافة دخل</h2>
       <div class="seg four" role="radiogroup" aria-label="طريقة الدفع">${PAY_METHODS.map(([k,l])=>`<label><input type="radio" name="method" value="${k}" ${UI.method===k?'checked':''}><span>${l}</span></label>`).join('')}</div>
@@ -1127,6 +1131,7 @@ branches:{
   <section class="panel"><div class="panel-head"><h2>جدول الشهر</h2><span id="monLabel"></span></div><div class="tbl-wrap" id="dayTable"></div></section>`,
   update(){
     setVal('#day',UI.date);
+    {const dn=$('#dayName');if(dn){const t=today(),y=shiftDay(t,-1);dn.textContent=parseD(UI.date).toLocaleDateString(LOC,{weekday:'long'})+(UI.date===t?' (اليوم)':UI.date===y?' (أمس)':'')}}
     const ents=S.entries;
     const dayE=ents.filter(x=>x.date===UI.date).sort((a,c)=>(c.createdAt||0)-(a.createdAt||0));
     const s=sumEntries(dayE);

@@ -697,7 +697,7 @@ window.dispatchEvent(new Event('fb-ready'));
 </script>
 <script>
 __mark('main');
-const APP_VERSION='23 ديسمبر - أ';
+const APP_VERSION='23 ديسمبر - ب';
 /* ========= إعدادات Firebase: الصق هنا بيانات مشروعك ========= */
 const firebaseConfig = {
   apiKey: "AIzaSyCLoyM5ukWvTmzaAthrR0d1QrV4PYeQk18",
@@ -1103,7 +1103,7 @@ window.addEventListener('afterprint',()=>{if(REP_PRINT){REP_PRINT=false;mount()}
 function mount(){
   const v=current();const V=$('#view');
   /* تابلت: الانتقال بين الأشخاص ما يحرك القائمة ولا يعيد الأنميشن */
-  const ol=V.querySelector('.md-l'),keep=ol&&isWide()&&MD_TAB===UI.tab,top=keep?ol.scrollTop:0;
+  const ol=V.querySelector('.md-l #list'),keep=ol&&isWide()&&MD_TAB===UI.tab,top=keep?ol.scrollTop:0;
   V.innerHTML=v.html();MD_TAB=UI.tab;syncPanes();
   V.classList.remove('enter');if(!NO_ENTER&&!keep){void V.offsetWidth;V.classList.add('enter')}
   const nav=TABS.map(([k,full,short])=>`<button data-act="nav" data-tab="${k}" ${UI.tab===k?'aria-current="page"':''}>${svg(k)}<span>{L}</span></button>`);
@@ -1111,7 +1111,7 @@ function mount(){
   $('#tabbar').innerHTML=nav.map((h,i)=>h.replace('{L}',TABS[i][2])).join('');
   $('#tabbar').hidden=false;
   refresh();
-  if(keep){const nl=V.querySelector('.md-l');if(nl)nl.scrollTop=top}
+  if(keep){const nl=V.querySelector('.md-l #list');if(nl)nl.scrollTop=top}
 }
 function refresh(){if(ready){needData();const v=current();v.update&&v.update()}renderDevChip()}
 const back=(label)=>`<div class="detail-top"><button class="back" data-act="back">${svg('prev')}${label}</button><div style="display:flex;gap:8px"><button class="icon-btn del-btn" data-act="delCurrent" aria-label="حذف">${svg('trash')}</button><button class="icon-btn" data-act="menu" aria-label="تعديل الاسم">${svg('edit')}</button></div></div>`;
@@ -1242,7 +1242,11 @@ branches:{
       :'<p class="empty">لا توجد حركات في هذا اليوم. أضف أول مبلغ من الأعلى.</p>';
     const m=UI.date.slice(0,7);$('#monLabel').textContent='جدول '+fmtMonth(m);
     const monE=ents.filter(x=>x.date.startsWith(m));
-    $('#dayTable').innerHTML=monE.length?daysTable(monE,{key:'dAll',limit:innerWidth>=1000?13:isWide()?10:7,sel:UI.date,pick:true}):'<p class="empty">لا توجد تسجيلات في هذا الشهر.</p>';
+    const ow=$('#dayTable .tbl-wrap'),ot=ow?ow.scrollTop:0;
+    $('#dayTable').innerHTML=monE.length?daysTable(monE,{key:'dAll',limit:isWide()?99:7,sel:UI.date,pick:true}):'<p class="empty">لا توجد تسجيلات في هذا الشهر.</p>';
+    /* التابلت: الجدول يتحرك لحاله، فنحافظ على مكانه، ولو تغيّر اليوم نعرضه */
+    const nw=$('#dayTable .tbl-wrap'),sr=nw&&nw.querySelector('tr.sel');if(nw&&isWide()){nw.scrollTop=ot;
+      if(sr&&(!ow||ow.dataset.d!==UI.date)){const y=sr.offsetTop,h=nw.clientHeight;if(y<nw.scrollTop+45||y+sr.offsetHeight>nw.scrollTop+h-50)nw.scrollTop=y-h/2}nw.dataset.d=UI.date}
   }
 },
 reps:{html:()=>md('reps','','اختر مندوبًا من القائمة لعرض حسابه'),update(){LV.reps.update()}},
@@ -3129,8 +3133,47 @@ main{padding-inline:18px}
 .md{grid-template-columns:390px minmax(0,1fr)}
 .act-log{display:grid;grid-template-columns:1fr 1fr;gap:18px;align-items:start}
 .act-log #debtItems .debt-item{grid-template-columns:1fr 84px 30px}
-#view .act-log .seg.ways{grid-template-columns:1fr 1fr}
+#view .act-log .seg.ways{gap:6px}#view .act-log .seg.ways span{font-size:14px}
 .rcols{grid-template-columns:400px minmax(0,1fr)}
+}
+/* تابلت: الشاشة ثابتة، والحركات أو الجدول فقط هي اللي تتحرك */
+@media screen and (min-width:760px){
+main:has(.md),main:has(.daily){padding-bottom:16px}
+.md,.daily{--fix:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 106px)}
+.md{height:var(--fix)}
+.md-l{position:static;height:var(--fix);max-height:none;overflow:visible;display:flex;flex-direction:column;border-radius:0}.md-l>*{flex:none}
+#view .md-l #list.rows{flex:0 1 auto;min-height:150px;margin-bottom:0}
+.md-r{height:var(--fix);display:flex;flex-direction:column}.md-r>*{flex:none}
+.md:not(.md-0) .act-log{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#view .act-log .panel{margin-bottom:0}#view .act-log .entry{flex:none;margin-bottom:18px}
+#view .act-log .panel:not(.entry){flex:0 1 auto;min-height:230px;display:flex;flex-direction:column;padding-bottom:6px}
+#repLog,#custLog,#wLog,#dayList{flex:0 1 auto;min-height:0;border-top:1px solid var(--line)}
+#view #repLog .item:first-child,#view #custLog .item:first-child,#view #wLog .item:first-child,#view #dayList .item:first-child{border-top:0}
+#repLog,#custLog,#wLog,#dayList,#view .md-l #list.rows,#view #dayTable .tbl-wrap{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+#view .md-r .panel-head,#view .d-log .panel-head{margin-bottom:8px;flex:none}
+/* الرصيد في سطر واحد عشان تبقى مساحة للحركات */
+#view .md-r .hero{display:flex;flex-wrap:wrap;align-items:flex-end;gap:2px 26px;padding:14px 20px}
+#view .md-r .hero-label{flex:1 0 100%}#view .md-r .hero-num{margin:0;font-size:34px;margin-inline-end:auto}#view .md-r .pg{flex:1 0 100%;margin-top:8px}
+#view .md-r .page-head{margin-bottom:12px}#view .md-r .entry .note-sm{display:none}
+/* اليومية */
+.daily{height:var(--fix);height:calc(var(--fix) - 62px);display:flex;flex-direction:column;align-items:stretch}
+.d-a{flex:none}.d-log{contain:size;align-self:stretch;display:flex;flex-direction:column}#view .d-log{padding-bottom:6px}
+.d-b{flex:1 1 auto;min-height:300px;display:flex;flex-direction:column}#view .d-b{padding-bottom:0}
+#dayTable{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+#view #dayTable .tbl-wrap{flex:0 1 auto;min-height:0}
+#view #dayTable thead th{position:sticky;top:0;background:var(--surface);z-index:1;border:0;box-shadow:0 1px 0 var(--line)}
+#view #dayTable tfoot td{position:sticky;bottom:0;background:var(--surface);z-index:1;border:0;box-shadow:0 -1.5px 0 var(--ink)}
+#dayTable .tbl-more{display:none}
+}
+@media screen and (min-width:1000px){
+.md:not(.md-0) .act-log{display:grid;grid-template-rows:minmax(340px,1fr);align-items:start}
+#view .act-log .entry{margin:0;max-height:100%;overflow-y:auto;scrollbar-width:none}
+#view .act-log .panel:not(.entry){max-height:100%;min-height:0}
+.daily{display:grid;grid-template-rows:minmax(560px,1fr);align-items:stretch}
+.d-a{display:flex;flex-direction:column;align-items:stretch;min-height:0}#dayChips{display:none}
+#view .md-r .page-head>div:has(.cust-contact){display:flex;align-items:center;flex-wrap:wrap;gap:4px 16px}#view .md-r .cust-contact{margin:0}
+#view .d-a .dsum{padding-block:12px}.d-a>*{flex:none}#view .d-a .d-log{contain:none;flex:0 1 auto;min-height:150px}
+.d-b{min-height:0;max-height:100%;align-self:start}
 }
 </style>
 </body>
